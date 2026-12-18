@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check src tests
+      - name: Unit, data, model and API tests
+        run: pytest -q
+      - name: Train + quality gate
+        run: PYTHONPATH=src python -m eta_service.training.train --config configs/train.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: artifacts/
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: artifacts/
+      - name: Build image
+        run: docker build -t eta-service:${{ github.sha }} .
+      # CD would continue here: push to registry -> deploy to staging -> canary (manual approval)

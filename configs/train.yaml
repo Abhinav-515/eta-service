@@ -1,0 +1,14 @@
+seed: 42
+n_train_rides: 20000
+n_test_rides: 5000
+train_ping_interval_s: 3      # what the model saw historically
+test_ping_interval_s: 10      # what Android app v5.2 now sends (the ML-731 bug)
+window_s: 60
+model:
+  max_iter: 300
+  learning_rate: 0.08
+  max_depth: 6
+quality_gate:
+  max_mape: 0.20              # CI/CD fails if the model is worse than this
+  max_p90_abs_error_min: 8.0
+artifacts_dir: artifacts
