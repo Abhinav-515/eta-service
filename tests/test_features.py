@@ -30,7 +30,7 @@ def test_window_is_time_based_not_count_based():
 
 
 def test_derived_features_and_unknown_city():
-    df = pd.DataFrame({"city": ["hyderabad", "mars"], "hour": [18, 3]})
+    df = pd.DataFrame({"city": ["hyderabad", "mars"], "hour": [18, 3], "rain_mm": [0.0, 0.0]})
     out = add_derived_features(df)
     assert out["is_peak"].tolist() == [1, 0]
     assert out["city_code"].tolist() == [0, -1]
@@ -42,3 +42,10 @@ def test_training_frame_has_all_serving_features():
     assert set(SERVING_FEATURES) <= set(frame.columns)
     assert len(frame) == len(rides)
     assert not np.isinf(frame[SERVING_FEATURES].select_dtypes("number")).any().any()
+
+
+def test_rain_bucket_boundaries():
+    """ML-732: 0 = none, 1 = light (<= 5 mm), 2 = heavy (> 5 mm); missing rain = none."""
+    df = pd.DataFrame({"city": ["delhi"] * 5, "hour": [12] * 5,
+                       "rain_mm": [0.0, 0.1, 5.0, 5.1, np.nan]})
+    assert add_derived_features(df)["rain_bucket"].tolist() == [0, 1, 1, 2, 0]
