@@ -11,7 +11,7 @@ import pandas as pd
 
 CITY_CODES = {"hyderabad": 0, "bengaluru": 1, "chennai": 2, "delhi": 3}
 SERVING_FEATURES = [
-    "distance_km", "rain_mm", "hour_sin", "hour_cos", "is_peak", "city_code",
+    "distance_km", "rain_mm", "rain_bucket", "hour_sin", "hour_cos", "is_peak", "city_code",
     "speed_last", "speed_window_mean", "speed_trend", "ping_age_seconds",
 ]
 LEGACY_FEATURES = [
@@ -29,6 +29,9 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
         out["hour"].between(8, 10) | out["hour"].between(17, 20)
     ).astype(int)
     out["city_code"] = out["city"].map(CITY_CODES).fillna(-1).astype(int)
+    rain = out["rain_mm"].fillna(0)
+    # 0 = none, 1 = light (up to 5 mm), 2 = heavy (above 5 mm)
+    out["rain_bucket"] = np.select([rain <= 0, rain <= 5], [0, 1], default=2)
     return out
 
 
